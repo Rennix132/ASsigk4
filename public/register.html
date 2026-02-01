@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>PrimeProp | Авторизация</title>
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .auth-card { background: white; padding: 40px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); width: 100%; max-width: 400px; transition: 0.3s; }
+        h2 { text-align: center; color: #1a1a1a; margin-bottom: 24px; font-weight: 800; }
+        .input-group { position: relative; margin-bottom: 16px; }
+        input { width: 100%; padding: 12px; border: 1px solid #e1e4e8; border-radius: 8px; box-sizing: border-box; font-size: 14px; outline: none; }
+        input:focus { border-color: #007bff; }
+        .toggle-btn { position: absolute; right: 10px; top: 12px; background: none; border: none; cursor: pointer; color: #6c757d; }
+        .main-btn { width: 100%; padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; transition: 0.2s; margin-top: 10px; }
+        .btn-blue { background: #007bff; color: white; }
+        .btn-link { background: none; color: #007bff; font-size: 13px; text-decoration: underline; margin-top: 15px; border: none; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="auth-card">
+        <h2 id="form-title">Войти в PrimeProp</h2>
+        
+        <div class="input-group">
+            <input type="email" id="email" placeholder="Email">
+        </div>
+        
+        <div class="input-group">
+            <input type="password" id="password" placeholder="Пароль">
+            <button class="toggle-btn" type="button" onclick="togglePass('password')">👁️</button>
+        </div>
+
+        <div id="register-only" class="hidden">
+            <div class="input-group">
+                <input type="password" id="confirm-password" placeholder="Повторите пароль">
+                <button class="toggle-btn" type="button" onclick="togglePass('confirm-password')">👁️</button>
+            </div>
+        </div>
+        
+        <button id="submit-btn" class="main-btn btn-blue" onclick="handleAuth()">Войти</button>
+        
+        <center>
+            <button id="switch-btn" class="btn-link" onclick="toggleForm()">У меня нет аккаунта (Создать)</button>
+        </center>
+    </div>
+
+    <script>
+        let isRegisterMode = false;
+
+        function toggleForm() {
+            isRegisterMode = !isRegisterMode;
+            const title = document.getElementById('form-title');
+            const submitBtn = document.getElementById('submit-btn');
+            const switchBtn = document.getElementById('switch-btn');
+            const regFields = document.getElementById('register-only');
+
+            if (isRegisterMode) {
+                title.innerText = "Создать аккаунт";
+                submitBtn.innerText = "Зарегистрироваться";
+                switchBtn.innerText = "Уже есть аккаунт? Войти";
+                regFields.classList.remove('hidden');
+            } else {
+                title.innerText = "Войти в PrimeProp";
+                submitBtn.innerText = "Войти";
+                switchBtn.innerText = "У меня нет аккаунта (Создать)";
+                regFields.classList.add('hidden');
+            }
+        }
+
+        function togglePass(id) {
+            const p = document.getElementById(id);
+            p.type = p.type === 'password' ? 'text' : 'password';
+        }
+
+        async function handleAuth() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const confirmPass = document.getElementById('confirm-password').value;
+
+            if (!email || !password) return alert("Заполните поля!");
+            
+            if (isRegisterMode && password !== confirmPass) {
+                return alert("Пароли не совпадают!");
+            }
+
+            const endpoint = isRegisterMode ? 'register' : 'login';
+            
+            try {
+                const res = await fetch(`/api/auth/${endpoint}`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ email, password, role: 'admin' })
+                });
+                
+                const data = await res.json();
+                
+                if (res.ok) {
+                    if (!isRegisterMode) {
+                        localStorage.setItem('token', data.token);
+                        window.location.href = '/index.html';
+                    } else {
+                        alert('Регистрация прошла успешно! Теперь войдите.');
+                        toggleForm();
+                    }
+                } else {
+                    alert(data.error || "Ошибка запроса");
+                }
+            } catch (err) {
+                alert("Ошибка сервера. Проверьте подключение.");
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Каталог недвижимости | PrimeProp</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #0d9488; 
+            --primary-hover: #0f766e;
+            --bg-color: #f3f4f6; 
+            --card-bg: #ffffff;
+            --text-dark: #1f2937; 
+            --text-gray: #6b7280; 
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+            --shadow-md: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-color);
+            margin: 0;
+            padding: 40px 20px;
+            color: var(--text-dark);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        h1 {
+            font-weight: 800;
+            font-size: 2rem;
+            margin: 0;
+            color: var(--text-dark);
+        }
+
+        .btn-logout {
+            padding: 10px 24px;
+            background-color: white;
+            border: 2px solid #e5e7eb;
+            color: var(--text-dark);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-logout:hover {
+            background-color: #f9fafb;
+            border-color: #d1d5db;
+        }
+
+     
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 32px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            overflow: hidden; 
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-md);
+            border-color: #e5e7eb;
+        }
+
+        .card-image {
+            height: 220px;
+            width: 100%;
+            object-fit: cover; 
+            background-color: #e5e7eb; 
+        }
+
+        .card-content {
+            padding: 24px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .price {
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        h3.property-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin: 0 0 16px 0;
+            line-height: 1.4;
+        }
+
+        .location {
+            color: var(--text-gray);
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            margin-top: auto; 
+        }
+
+        .location-icon {
+            margin-right: 8px;
+            color: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Доступная недвижимость</h1>
+            <button class="btn-logout" onclick="logout()">Выйти</button>
+        </div>
+
+        <div id="properties-grid" class="grid">
+            <p>Загрузка объектов...</p>
+        </div>
+    </div>
+
+    <script>
+        const fallbackData = [
+            { 
+                title: "Esentai Tower Elite Apartment", 
+                price: 1200000, 
+                location: "Almaty, Al-Farabi Ave",
+                imageUrl: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80"
+            },
+            { 
+                title: "Modern Villa with Mountain View", 
+                price: 850000, 
+                location: "Medeu District, Almaty",
+                imageUrl: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80"
+            },
+            { 
+                title: "Luxury Penthouse Expo", 
+                price: 95000, 
+                location: "Astana, Yesil District",
+                imageUrl: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80"
+            },
+            { 
+                title: "Cozy Family House with Garden", 
+                price: 320000, 
+                location: "Kaskelen, Almaty Region",
+                imageUrl: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=800&q=80"
+            },
+            { 
+                title: "High-Tech Loft Office/Studio", 
+                price: 500000, 
+                location: "Almaty, Golden Square",
+                imageUrl: "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=800&q=80"
+            }
+        ];
+
+        async function load() {
+            const token = localStorage.getItem('token');
+            if(!token) window.location.href = '/register.html';
+
+            try {
+                const res = await fetch('/api/properties');
+                let data = await res.json();
+                
+                if (data.length > 0) {
+                   data = data.map((item, index) => ({
+                       ...item,
+                       imageUrl: item.imageUrl || fallbackData[index % fallbackData.length].imageUrl
+                   }));
+                } else {
+                    data = fallbackData;
+                }
+
+                const grid = document.getElementById('properties-grid');
+
+                grid.innerHTML = data.map(p => `
+                    <div class="card">
+                        <img src="${p.imageUrl}" alt="${p.title}" class="card-image">
+                        <div class="card-content">
+                            <span class="price">$${p.price.toLocaleString()}</span>
+                            <h3 class="property-title">${p.title}</h3>
+                            <div class="location">
+                                <span class="location-icon">📍</span> ${p.location}
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+
+            } catch(e) { 
+                console.error(e);
+                document.getElementById('properties-grid').innerHTML = '<p style="color:red">Ошибка загрузки данных</p>';
+            }
+        }
+
+        function logout() { localStorage.clear(); window.location.href = '/register.html'; }
+        
+        load();
+    </script>
+</body>
+</html>
